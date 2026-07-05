@@ -1,0 +1,162 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  USER
+  MODERATOR
+  ADMIN
+}
+
+enum ContentStatus {
+  PENDING
+  PUBLISHED
+  HIDDEN
+  DELETED
+}
+
+enum ReportStatus {
+  OPEN
+  REVIEWING
+  RESOLVED
+  DISMISSED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         UserRole @default(USER)
+  isSuspended  Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  locations Location[]
+  reviews   Review[]
+  ratings   LocationFeatureRating[]
+  votes     ReviewVote[]
+  reports   ModerationReport[] @relation("Reporter")
+  actions   AdminAction[]      @relation("AdminActor")
+}
+
+model Location {
+  id          String        @id @default(cuid())
+  name        String
+  category    String
+  address     String
+  city        String
+  country     String
+  latitude    Float
+  longitude   Float
+  status      ContentStatus @default(PUBLISHED)
+  createdById String
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  createdBy User                    @relation(fields: [createdById], references: [id])
+  ratings   LocationFeatureRating[]
+  reviews   Review[]
+  photos    Photo[]
+
+  @@index([city, category])
+  @@index([latitude, longitude])
+}
+
+model AccessibilityFeature {
+  id          String @id @default(cuid())
+  key         String @unique
+  label       String
+  description String
+
+  ratings LocationFeatureRating[]
+}
+
+model LocationFeatureRating {
+  id         String   @id @default(cuid())
+  locationId String
+  featureId  String
+  userId     String
+  rating     Int
+  notes      String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  location Location             @relation(fields: [locationId], references: [id])
+  feature  AccessibilityFeature @relation(fields: [featureId], references: [id])
+  user     User                 @relation(fields: [userId], references: [id])
+
+  @@unique([locationId, featureId, userId])
+}
+
+model Review {
+  id            String        @id @default(cuid())
+  locationId    String
+  userId        String
+  body          String
+  overallRating Int
+  status        ContentStatus @default(PUBLISHED)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  location Location     @relation(fields: [locationId], references: [id])
+  user     User         @relation(fields: [userId], references: [id])
+  photos   Photo[]
+  votes    ReviewVote[]
+}
+
+model Photo {
+  id         String        @id @default(cuid())
+  locationId String
+  reviewId   String?
+  userId     String
+  url        String
+  altText    String?
+  status     ContentStatus @default(PENDING)
+  createdAt  DateTime      @default(now())
+
+  location Location @relation(fields: [locationId], references: [id])
+  review   Review?  @relation(fields: [reviewId], references: [id])
+}
+
+model ReviewVote {
+  id        String   @id @default(cuid())
+  reviewId  String
+  userId    String
+  createdAt DateTime @default(now())
+
+  review Review @relation(fields: [reviewId], references: [id])
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@unique([reviewId, userId])
+}
+
+model ModerationReport {
+  id         String       @id @default(cuid())
+  targetType String
+  targetId   String
+  reason     String
+  status     ReportStatus @default(OPEN)
+  reporterId String
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  reporter User @relation("Reporter", fields: [reporterId], references: [id])
+}
+
+model AdminAction {
+  id         String   @id @default(cuid())
+  actorId    String
+  action     String
+  targetType String
+  targetId   String
+  note       String?
+  createdAt  DateTime @default(now())
+
+  actor User @relation("AdminActor", fields: [actorId], references: [id])
+}

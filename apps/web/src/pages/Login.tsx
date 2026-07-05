@@ -1,6 +1,7 @@
 import { FormEvent, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
+import { useAuth } from "../hooks/useAuth";
 
 type LoginFormState = {
   email: string;
@@ -11,16 +12,41 @@ export default function Login() {
   const [form, setForm] = useState<LoginFormState>({ email: "", password: "" });
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [errorMessage] = useState("");
+  const [validationError, setValidationError] = useState("");
+  const { authError, clearAuthError, login } = useAuth();
+  const navigate = useNavigate();
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    clearAuthError();
+    setValidationError("");
+
+    const email = form.email.trim();
+    const password = form.password;
+
+    if (!email || !password) {
+      setValidationError("Enter your email and password.");
+      return;
+    }
+
+    if (!email.includes("@")) {
+      setValidationError("Enter a valid email address.");
+      return;
+    }
+
     setIsLoading(true);
 
-    window.setTimeout(() => {
+    try {
+      await login({ email, password });
+      navigate("/", { replace: true });
+    } catch {
+      // AuthContext owns the user-facing backend error message.
+    } finally {
       setIsLoading(false);
-    }, 700);
+    }
   }
+
+  const errorMessage = validationError || authError;
 
   return (
     <main className="login-page">
@@ -45,7 +71,12 @@ export default function Login() {
                 value={form.email}
                 autoComplete="email"
                 placeholder="you@example.com"
-                onChange={(event) => setForm((current) => ({ ...current, email: event.target.value }))}
+                aria-describedby={errorMessage ? "login-error" : undefined}
+                onChange={(event) => {
+                  clearAuthError();
+                  setValidationError("");
+                  setForm((current) => ({ ...current, email: event.target.value }));
+                }}
                 required
               />
             </div>
@@ -62,7 +93,12 @@ export default function Login() {
                 value={form.password}
                 autoComplete="current-password"
                 placeholder="Enter your password"
-                onChange={(event) => setForm((current) => ({ ...current, password: event.target.value }))}
+                aria-describedby={errorMessage ? "login-error" : undefined}
+                onChange={(event) => {
+                  clearAuthError();
+                  setValidationError("");
+                  setForm((current) => ({ ...current, password: event.target.value }));
+                }}
                 required
               />
               <button
@@ -76,7 +112,7 @@ export default function Login() {
             </div>
           </div>
 
-          <p className="form-error" role="alert" aria-live="polite">
+          <p className="form-error" id="login-error" role="alert" aria-live="polite">
             {errorMessage}
           </p>
 

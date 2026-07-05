@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { NavLink, Outlet, Route, Routes } from "react-router-dom";
+import { Navigate, NavLink, Outlet, Route, Routes } from "react-router-dom";
 import { Filter, MapPin, ShieldCheck, Star, Upload, UserRound } from "lucide-react";
+import { useAuth } from "./hooks/useAuth";
 import Login from "./pages/Login";
+import Register from "./pages/Register";
 
 type Location = {
   id: string;
@@ -59,12 +61,38 @@ export default function App() {
     <Routes>
       <Route element={<AppLayout />}>
         <Route index element={<Home />} />
-        <Route path="login" element={<Login />} />
-        <Route path="register" element={<Register />} />
+        <Route path="login" element={<GuestRoute><Login /></GuestRoute>} />
+        <Route path="register" element={<GuestRoute><Register /></GuestRoute>} />
         <Route path="profile" element={<Profile />} />
       </Route>
     </Routes>
   );
+}
+
+type GuestRouteProps = {
+  children: JSX.Element;
+};
+
+function GuestRoute({ children }: GuestRouteProps) {
+  const { isAuthenticated, isInitializing } = useAuth();
+
+  if (isInitializing) {
+    return (
+      <main className="page-shell">
+        <section className="page-panel">
+          <p className="eyebrow">Account</p>
+          <h1>Checking session</h1>
+          <p className="page-copy">Loading your AccessMap account status.</p>
+        </section>
+      </main>
+    );
+  }
+
+  if (isAuthenticated) {
+    return <Navigate to="/" replace />;
+  }
+
+  return children;
 }
 
 function AppLayout() {
@@ -207,67 +235,25 @@ function Home() {
   );
 }
 
-function Register() {
-  return (
-    <AuthPage
-      title="Register"
-      subtitle="Create an account to help verify accessibility information in your city."
-      actionLabel="Create account"
-      fields={[
-        { id: "name", label: "Name", type: "text", autoComplete: "name" },
-        { id: "email", label: "Email", type: "email", autoComplete: "email" },
-        { id: "password", label: "Password", type: "password", autoComplete: "new-password" }
-      ]}
-    />
-  );
-}
-
 function Profile() {
+  const { isAuthenticated, user, logout } = useAuth();
+
   return (
     <main className="page-shell">
       <section className="page-panel">
         <p className="eyebrow">Profile</p>
-        <h1>Your contributions</h1>
+        <h1>{isAuthenticated ? user?.name : "Your contributions"}</h1>
         <p className="page-copy">
-          Profile data will appear here after authentication is connected to the frontend.
-          This route is ready for saved reviews, uploaded photos, helpful votes, and account settings.
+          {isAuthenticated
+            ? `Signed in as ${user?.email}. Saved reviews, uploaded photos, helpful votes, and account settings can live here next.`
+            : "Sign in to see your saved reviews, uploaded photos, helpful votes, and account settings."}
         </p>
+        {isAuthenticated && (
+          <button className="secondary-action" type="button" onClick={logout}>
+            Log out
+          </button>
+        )}
       </section>
-    </main>
-  );
-}
-
-type AuthField = {
-  id: string;
-  label: string;
-  type: "email" | "password" | "text";
-  autoComplete: string;
-};
-
-type AuthPageProps = {
-  title: string;
-  subtitle: string;
-  actionLabel: string;
-  fields: AuthField[];
-};
-
-function AuthPage({ title, subtitle, actionLabel, fields }: AuthPageProps) {
-  return (
-    <main className="page-shell">
-      <form className="auth-form">
-        <div>
-          <p className="eyebrow">Account</p>
-          <h1>{title}</h1>
-          <p className="page-copy">{subtitle}</p>
-        </div>
-        {fields.map((field) => (
-          <label key={field.id}>
-            <span>{field.label}</span>
-            <input id={field.id} name={field.id} type={field.type} autoComplete={field.autoComplete} />
-          </label>
-        ))}
-        <button type="submit">{actionLabel}</button>
-      </form>
     </main>
   );
 }

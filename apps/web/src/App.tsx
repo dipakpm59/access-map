@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Navigate, NavLink, Outlet, Route, Routes } from "react-router-dom";
 import { Filter, MapPin, ShieldCheck, Star, Upload, UserRound } from "lucide-react";
+import AccessMap from "./components/AccessMap";
 import { useAuth } from "./hooks/useAuth";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
@@ -26,13 +27,13 @@ const apiUrl = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
 const fallbackLocations: Location[] = [
   {
     id: "demo-1",
-    name: "Central Library",
+    name: "Kathmandu Central Library",
     category: "Public Building",
-    address: "100 Main Street",
-    city: "Sample City",
-    country: "USA",
-    latitude: 40.7128,
-    longitude: -74.006,
+    address: "Kanti Path",
+    city: "Kathmandu",
+    country: "Nepal",
+    latitude: 27.7089,
+    longitude: 85.3157,
     ratings: [
       { rating: 5, feature: { key: "step_free", label: "Step-free entry" } },
       { rating: 4, feature: { key: "restroom", label: "Accessible restroom" } }
@@ -41,13 +42,13 @@ const fallbackLocations: Location[] = [
   },
   {
     id: "demo-2",
-    name: "Riverside Cafe",
+    name: "Durbar Square Cafe",
     category: "Cafe",
-    address: "22 River Road",
-    city: "Sample City",
-    country: "USA",
-    latitude: 40.718,
-    longitude: -74.001,
+    address: "Basantapur",
+    city: "Kathmandu",
+    country: "Nepal",
+    latitude: 27.7042,
+    longitude: 85.3074,
     ratings: [
       { rating: 3, feature: { key: "ramp", label: "Ramp" } },
       { rating: 2, feature: { key: "restroom", label: "Accessible restroom" } }
@@ -190,22 +191,13 @@ function Home() {
         </section>
       </aside>
 
-      <section className="map-panel" aria-label="Interactive map preview">
-        <div className="map-grid">
-          {filteredLocations.map((location, index) => (
-            <button
-              key={location.id}
-              className={selected?.id === location.id ? "marker active" : "marker"}
-              style={{
-                left: `${28 + index * 32}%`,
-                top: `${36 + (index % 2) * 18}%`
-              }}
-              onClick={() => setSelected(location)}
-              aria-label={`Select ${location.name}`}
-            >
-              <MapPin aria-hidden="true" />
-            </button>
-          ))}
+      <section className="map-panel" aria-label="Interactive map and selected location details">
+        <div className="map-frame">
+          <AccessMap
+            locations={filteredLocations}
+            selectedLocation={selected}
+            onSelectLocation={setSelected}
+          />
         </div>
 
         {selected && (

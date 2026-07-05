@@ -186,51 +186,30 @@ h1 {
 }
 
 .map-panel {
-  position: relative;
-  overflow: hidden;
-  background:
-    linear-gradient(90deg, rgba(24, 33, 31, 0.08) 1px, transparent 1px),
-    linear-gradient(rgba(24, 33, 31, 0.08) 1px, transparent 1px),
-    #e7eee9;
-  background-size: 72px 72px;
-}
-
-.map-grid {
-  position: absolute;
-  inset: 0;
-}
-
-.marker {
-  position: absolute;
-  width: 48px;
-  height: 48px;
-  border: 0;
-  border-radius: 50%;
-  background: #1a7f64;
-  color: #ffffff;
+  min-height: calc(100vh - 64px);
+  background: #e7eee9;
   display: grid;
-  place-items: center;
-  box-shadow: 0 12px 32px rgba(24, 33, 31, 0.22);
-  cursor: pointer;
+  grid-template-rows: minmax(420px, 1fr) auto;
+  overflow: hidden;
 }
 
-.marker.active {
-  background: #d14d2f;
+.map-frame {
+  min-height: 420px;
+  position: relative;
 }
 
-.marker svg {
-  width: 24px;
-  height: 24px;
+.leaflet-map {
+  width: 100%;
+  height: 100%;
+  min-height: 420px;
+  z-index: 0;
 }
 
 .detail-panel {
-  position: absolute;
-  left: 28px;
-  right: 28px;
-  bottom: 28px;
+  margin: 18px 28px 28px;
   border: 1px solid #d9e1dc;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.96);
+  background: #ffffff;
   padding: 20px;
   display: grid;
   gap: 18px;
@@ -514,13 +493,17 @@ h1 {
   }
 
   .map-panel {
-    min-height: 620px;
+    min-height: 660px;
+    grid-template-rows: minmax(360px, 1fr) auto;
+  }
+
+  .map-frame,
+  .leaflet-map {
+    min-height: 360px;
   }
 
   .detail-panel {
-    left: 16px;
-    right: 16px;
-    bottom: 16px;
+    margin: 16px;
   }
 
   .login-page {
